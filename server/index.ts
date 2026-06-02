@@ -71,6 +71,11 @@ app.post("/api/chat", async (request, response) => {
       return;
     }
 
+    if (inputImage && !modelConfig?.capabilities.includes("vision")) {
+      response.status(400).json({ error: `The selected model "${modelConfig?.label || model}" does not support image input. Switch to a vision-capable model like GPT-4o, Gemini, or Qwen Local Image Layered.` });
+      return;
+    }
+
     const result = await chatCompletion(provider, model, messages as ChatMessage[], inputImage, inputFile);
     response.json(result);
   } catch (error) {
@@ -98,6 +103,12 @@ app.post("/api/chat/stream", async (request, response) => {
     if (looksLikeImageRequest(lastUserMessage) && !modelConfig?.capabilities.includes("image-generation")) {
       response.write(`data: ${JSON.stringify({ token: "This model cannot return real images. Switch to Gemini 2.5 Flash Image, Qwen Image Layered (Local), or FLUX.1 Schnell (Local) and try again." })}\n\n`);
       response.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      response.end();
+      return;
+    }
+
+    if (inputImage && !modelConfig?.capabilities.includes("vision")) {
+      response.write(`data: ${JSON.stringify({ error: `The selected model "${modelConfig?.label || model}" does not support image input. Switch to a vision-capable model like GPT-4o, Gemini, or Qwen Local Image Layered.`, done: true })}\n\n`);
       response.end();
       return;
     }

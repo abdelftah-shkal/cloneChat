@@ -318,6 +318,21 @@ export default function App() {
     setError("");
   }
 
+  function extractPdfText(buffer: ArrayBuffer): string {
+    const raw = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+    const parts: string[] = [];
+    const regex = /\(([^)]*)\)\s*Tj|\(([^)]*)\)\s*'/g;
+    let match;
+    while ((match = regex.exec(raw)) !== null) {
+      const text = match[1] || match[2];
+      if (text.replace(/[^a-zA-Z0-9\s]/g, "").length > 2) {
+        parts.push(text);
+      }
+    }
+    if (parts.length > 10) return parts.join(" ").slice(0, 50000);
+    return "";
+  }
+
   async function handleDocumentChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) {
@@ -325,20 +340,32 @@ export default function App() {
       return;
     }
 
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     const isProbablyText =
       file.type.startsWith("text/") ||
       /\.(txt|md|json|js|jsx|ts|tsx|css|html|py|java|c|cpp|cs|php|rb|go|rs|sql|xml|yaml|yml)$/i.test(
         file.name
       );
 
-    if (!isProbablyText) {
-      setError("Only text and code files are supported for file context right now.");
+    if (!isProbablyText && !isPdf) {
+      setError("Only text, code, and PDF files are supported right now.");
       return;
     }
 
-    const content = await file.text();
-    const trimmed = content.trim();
+    let content: string;
 
+    if (isPdf) {
+      const buffer = await file.arrayBuffer();
+      content = extractPdfText(buffer);
+      if (!content) {
+        setError("Could not extract text from this PDF. Try a text-based file instead.");
+        return;
+      }
+    } else {
+      content = await file.text();
+    }
+
+    const trimmed = content.trim();
     if (!trimmed) {
       setError("The selected file is empty.");
       return;
@@ -346,8 +373,8 @@ export default function App() {
 
     setInputFile({
       name: file.name,
-      mimeType: file.type || "text/plain",
-      content: trimmed.slice(0, 20000)
+      mimeType: file.type || (isPdf ? "application/pdf" : "text/plain"),
+      content: trimmed.slice(0, 50000)
     });
     setError("");
   }
@@ -444,6 +471,20 @@ export default function App() {
     const prunedMessages = activeConversation.messages.slice(0, lastUserIndex + 1);
     updateConversationMessages(prunedMessages);
     await requestAssistantResponse(prunedMessages);
+  }
+
+  function handleDeleteConversation(id: string) {
+    setConversations((current) => current.filter((c) => c.id !== id));
+    if (activeConversationId === id) {
+      const next = conversations.find((c) => c.id !== id);
+      if (next) {
+        setActiveConversationId(next.id);
+        setSelectedProvider(next.provider);
+        setSelectedModel(next.model);
+      } else {
+        startNewChat();
+      }
+    }
   }
 
   function handleDeleteLastUserMessage() {
@@ -571,7 +612,10 @@ export default function App() {
                 id="model-select"
                 name="model"
                 value={selectedModel}
-                onChange={(event) => setSelectedModel(event.target.value)}
+                onChange={(event) => {
+                  setSelectedModel(event.target.value);
+                  clearComposerContext();
+                }}
               >
                 {filteredModels.map((model) => (
                   <option key={model.id} value={model.id}>
@@ -603,21 +647,34 @@ export default function App() {
 
           <div className="history-list">
             {conversations.map((conversation) => (
-              <button
-                key={conversation.id}
-                type="button"
-                className={`history-item ${conversation.id === activeConversation?.id ? "active" : ""}`}
+              <div key={conversation.id} className={`history-item-wrap ${conversation.id === activeConversation?.id ? "active" : ""}`}>
+                <button
+                  type="button"
+                  className="history-item"
                 onClick={() => {
                   setActiveConversationId(conversation.id);
                   setSelectedProvider(conversation.provider);
                   setSelectedModel(conversation.model);
                   setAnalysis(null);
+                  clearComposerContext();
                 }}
-              >
-                <strong>{conversation.title}</strong>
-                <span>{conversation.preview || "Empty chat"}</span>
-                <small>{formatTimestamp(conversation.updatedAt)}</small>
-              </button>
+                >
+                  <strong>{conversation.title}</strong>
+                  <span>{conversation.preview || "Empty chat"}</span>
+                  <small>{formatTimestamp(conversation.updatedAt)}</small>
+                </button>
+                <button
+                  type="button"
+                  className="history-delete"
+                  title="Delete conversation"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteConversation(conversation.id);
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
             ))}
           </div>
         </section>
@@ -643,6 +700,11 @@ export default function App() {
           </header>
 
           <div className="thread" ref={threadRef}>
+            {error ? (
+              <div className="error-banner" role="status" aria-live="polite">
+                {error}
+              </div>
+            ) : null}
             {visibleMessages.length === 0 ? (
               <div className="empty-thread">
                 <div className="empty-thread-inner">
@@ -887,7 +949,7 @@ export default function App() {
                           <input
                             type="file"
                             name="context-file"
-                            accept=".txt,.md,.json,.js,.jsx,.ts,.tsx,.css,.html,.py,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.xml,.yaml,.yml,text/plain,text/markdown,application/json"
+                            accept=".txt,.md,.json,.js,.jsx,.ts,.tsx,.css,.html,.py,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.xml,.yaml,.yml,.pdf,text/plain,text/markdown,application/json,application/pdf"
                             onChange={handleDocumentChange}
                           />
                           <span>{inputFile ? "File selected" : "Add file"}</span>
@@ -909,11 +971,6 @@ export default function App() {
             </div>
           </form>
 
-          {error ? (
-            <div className="error-banner" role="status" aria-live="polite">
-              {error}
-            </div>
-          ) : null}
         </section>
       </main>
     </div>

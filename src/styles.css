@@ -157,6 +157,10 @@ img {
   flex-direction: column;
   gap: 16px;
   padding: 14px;
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  max-height: calc(100vh - 32px);
 }
 
 .sidebar-top,
@@ -175,7 +179,7 @@ img {
 }
 
 .new-chat-button,
-.history-item,
+.history-item-wrap,
 .attachment-pill,
 .composer-shell,
 .utility-bar,
@@ -323,25 +327,76 @@ textarea:focus-visible {
   overflow-y: auto;
 }
 
+.history-item-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  overflow: hidden;
+  transition: border-color 200ms ease;
+}
+
+.history-item-wrap.active {
+  border-color: var(--border-strong);
+  background: #2a2a2a;
+}
+
+.history-item-wrap:hover {
+  border-color: var(--border-strong);
+}
+
 .history-item {
   display: flex;
   min-width: 0;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
-  width: 100%;
   padding: 12px;
   color: var(--text);
   text-align: left;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 
-.history-item.active {
-  border-color: var(--border-strong);
-  background: #2a2a2a;
+.history-item:hover {
+  transform: none !important;
 }
 
 .history-item span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.history-delete {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  min-height: auto !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--muted);
+  font-size: 0.7rem;
+  opacity: 0;
+  transition: opacity 200ms ease, color 200ms ease;
+}
+
+.history-item-wrap:hover .history-delete {
+  opacity: 0.6;
+}
+
+.history-item-wrap:hover .history-delete:hover {
+  opacity: 1;
+  color: var(--danger);
+  transform: none;
+}
+
+.history-item-wrap:hover .history-delete:active {
+  transform: none;
 }
 
 .main-panel {
@@ -625,18 +680,19 @@ textarea:focus-visible {
 }
 
 .error-banner {
-  margin: 0 18px 18px;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 107, 107, 0.2);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 107, 107, 0.08);
+  margin: 8px 18px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 107, 107, 0.25);
+  border-radius: var(--radius-md);
+  background: rgba(255, 107, 107, 0.1);
   color: var(--danger);
   font-size: 0.85rem;
-  animation: error-fade-in 200ms ease;
+  line-height: 1.5;
+  animation: error-slide-in 200ms ease;
 }
 
-@keyframes error-fade-in {
-  from { opacity: 0; transform: translateY(-4px); }
+@keyframes error-slide-in {
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
