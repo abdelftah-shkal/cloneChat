@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Angular Data Binding · Visual Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300..700&family=Syne:wght@700..800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #dd0031;
+      --red-glow: rgba(221, 0, 49, 0.35);
+      --pink: #f50057;
+      --surface: #0e0e12;
+      --surface2: #1a1a22;
+      --surface3: #24242f;
+      --text: #f0f0f5;
+      --text-dim: #8a8a9a;
+      --code-bg: #13131b;
+      --radius: 14px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ---- grain overlay ---- */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px;
+    }
+
+    /* ---- hero ---- */
+    .hero {
+      position: relative;
+      padding: 100px 24px 60px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: 50%;
+      translate: -50% 0;
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, var(--red-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--red);
+      border: 1px solid color-mix(in srgb, var(--red) 30%, transparent);
+      border-radius: 100px;
+      padding: 6px 18px;
+      margin-bottom: 24px;
+      animation: fadeSlideUp 0.8s both;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.4rem, 7vw, 4.8rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      animation: fadeSlideUp 0.8s 0.1s both;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--red), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      max-width: 540px;
+      margin: 16px auto 0;
+      font-size: 1.1rem;
+      color: var(--text-dim);
+      animation: fadeSlideUp 0.8s 0.2s both;
+    }
+
+    /* ---- layout ---- */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 28px;
+    }
+
+    /* ---- cards ---- */
+    .card {
+      background: var(--surface2);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: var(--radius);
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideUp 0.7s both;
+    }
+
+    .card:nth-child(1) { animation-delay: 0.25s; }
+    .card:nth-child(2) { animation-delay: 0.35s; }
+    .card:nth-child(3) { animation-delay: 0.45s; }
+    .card:nth-child(4) { animation-delay: 0.55s; }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--pink));
+      opacity: 0.7;
+    }
+
+    .card-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      margin-bottom: 12px;
+    }
+
+    .card p {
+      color: var(--text-dim);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+
+    /* ---- code blocks ---- */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin: 16px 0 8px;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .code-block:last-child { margin-bottom: 0; }
+
+    .code-block .lang-tag {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      opacity: 0.4;
+    }
+
+    code {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: #d4d4e0;
+    }
+
+    .code-block code {
+      display: block;
+      white-space: pre;
+    }
+
+    .token.tag    { color: #ff7b9e; }
+    .token.attr   { color: #7dd3fc; }
+    .token.string { color: #a5d6a7; }
+    .token.keyword { color: #c084fc; }
+    .token.comment { color: #6b7280; font-style: italic; }
+    .token.func   { color: #fbbf24; }
+    .token.prop   { color: #7dd3fc; }
+    .token.bracket { color: #f0f0f5; }
+
+    /* ---- arrow flow ---- */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+
+    .flow-box {
+      flex: 1;
+      min-width: 100px;
+      background: var(--surface3);
+      border-radius: 10px;
+      padding: 14px 18px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .flow-box.model { border-left: 3px solid var(--red); }
+    .flow-box.view { border-left: 3px solid #7dd3fc; }
+
+    .flow-arrow {
+      font-size: 1.3rem;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .flow-arrow.bidi {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      gap: 0;
+    }
+
+    .flow-arrow.bidi span:first-child { transform: rotate(180deg); }
+
+    /* ---- ts card accent ---- */
+    .ts-card {
+      background: var(--surface2);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: var(--radius);
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideUp 0.7s 0.65s both;
+    }
+
+    .ts-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--pink), #ffb300);
+      opacity: 0.7;
+    }
+
+    .ts-card .card-label {
+      color: var(--pink);
+    }
+
+    /* ---- animations ---- */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ---- responsive ---- */
+    @media (max-width: 600px) {
+      .hero { padding: 60px 20px 40px; }
+      .card { padding: 24px; }
+      .ts-card { padding: 24px; }
+      .flow-row { flex-direction: column; }
+      .flow-arrow { transform: rotate(90deg); }
+      .flow-arrow.bidi { transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="hero-badge">Angular · Core Concept</div>
+    <h1><span>Data Binding</span> in Angular</h1>
+    <p>Connecting your application's data model to the user interface — three essential patterns every Angular developer should know.</p>
+  </section>
+
+  <div class="container">
+
+    <div class="grid">
+
+      <!-- card 1 : one-way overview -->
+      <div class="card">
+        <div class="card-label">One-Way Data Binding</div>
+        <h2>Model → View</h2>
+        <p>Data flows from the component class (model) into the template (view). The view cannot modify the model directly.</p>
+
+        <div class="flow-row">
+          <div class="flow-box model">Component<br /><small style="opacity:0.6">TypeScript</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box view">Template<br /><small style="opacity:0.6">HTML</small></div>
+        </div>
+
+        <div class="code-block">
+          <span class="lang-tag">HTML</span>
+          <code><span class="comment">&lt;!-- Property Binding --&gt;</span>
+<span class="tag">&lt;input</span> <span class="attr">[value]</span>=<span class="string">"name"</span>
+       <span class="attr">placeholder</span>=<span class="string">"Enter your name"</span><span class="tag">&gt;</span>
+
+<span class="comment">&lt;!-- Event Binding --&gt;</span>
+<span class="tag">&lt;button</span> <span class="attr">(click)</span>=<span class="string">"incrementCounter()"</span><span class="tag">&gt;</span>Increment<span class="tag">&lt;/button&gt;</span></code>
+        </div>
+      </div>
+
+      <!-- card 2 : two-way -->
+      <div class="card">
+        <div class="card-label">Two-Way Data Binding</div>
+        <h2>Model ↔ View</h2>
+        <p>A bidirectional connection — changes in the model update the view, and changes in the view update the model.</p>
+
+        <div class="flow-row">
+          <div class="flow-box model">Component</div>
+          <div class="flow-arrow bidi">
+            <span>→</span>
+            <span>←</span>
+          </div>
+          <div class="flow-box view">Template</div>
+        </div>
+
+        <div class="code-block">
+          <span class="lang-tag">HTML</span>
+          <code><span class="comment">&lt;!-- Two-Way Binding with ngModel --&gt;</span>
+<span class="tag">&lt;input</span>
+  <span class="attr">[(ngModel)]</span>=<span class="string">"name"</span>
+  <span class="attr">placeholder</span>=<span class="string">"Enter your name"</span><span class="tag">&gt;</span></code>
+        </div>
+
+        <p style="margin-top:12px;font-size:0.85rem;color:var(--text-dim)">
+          <code style="color:var(--red);font-size:0.8rem">[(ngModel)]</code>&nbsp; is "banana-in-a-box" syntax —
+          property binding <code style="color:var(--red)">[ ]</code> + event binding <code style="color:var(--red)">( )</code>.
+        </p>
+      </div>
+
+      <!-- card 3 : property binding detail -->
+      <div class="card">
+        <div class="card-label">Interpolation &amp; Property Binding</div>
+        <h2>Displaying Data</h2>
+        <p>Use <code style="color:var(--red)">{{ }}</code> interpolation or <code style="color:var(--red)">[property]</code> binding to render model values in the template.</p>
+
+        <div class="code-block">
+          <span class="lang-tag">HTML</span>
+          <code><span class="comment">&lt;!-- Interpolation --&gt;</span>
+<span class="tag">&lt;h1&gt;</span>Hello {{ name }}<span class="tag">&lt;/h1&gt;</span>
+
+<span class="comment">&lt;!-- Property binding --&gt;</span>
+<span class="tag">&lt;img</span> <span class="attr">[src]</span>=<span class="string">"imageUrl"</span>
+     <span class="attr">[alt]</span>=<span class="string">"description"</span><span class="tag">&gt;</span></code>
+        </div>
+      </div>
+
+      <!-- card 4 : event binding detail -->
+      <div class="card">
+        <div class="card-label">Event Binding</div>
+        <h2>Responding to User Actions</h2>
+        <p>Use <code style="color:var(--red)">(event)</code> syntax to listen for DOM events and call component methods.</p>
+
+        <div class="code-block">
+          <span class="lang-tag">HTML</span>
+          <code><span class="comment">&lt;!-- Event bindings --&gt;</span>
+<span class="tag">&lt;button</span> <span class="attr">(click)</span>=<span class="string">"incrementCounter()"</span><span class="tag">&gt;</span>
+  Increment
+<span class="tag">&lt;/button&gt;</span>
+
+<span class="tag">&lt;input</span> <span class="attr">(input)</span>=<span class="string">"onInputChange($event)"</span><span class="tag">&gt;</span>
+
+<span class="tag">&lt;form</span> <span class="attr">(ngSubmit)</span>=<span class="string">"onSubmit()"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;button</span> <span class="attr">type</span>=<span class="string">"submit"</span><span class="tag">&gt;</span>Submit<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;/form&gt;</span></code>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TypeScript example -->
+    <div class="ts-card" style="margin-top:28px;">
+      <div class="card-label">Component Class</div>
+      <h2>The Model Behind the Scenes</h2>
+      <p>The properties and methods referenced in the template are defined in the component's TypeScript file.</p>
+
+      <div class="code-block">
+        <span class="lang-tag">TypeScript</span>
+        <code><span class="keyword">import</span> { Component } <span class="keyword">from</span> <span class="string">'@angular/core'</span>;
+
+<span class="tag">@</span><span class="func">Component</span>({
+  selector: <span class="string">'app-root'</span>,
+  templateUrl: <span class="string">'./app.component.html'</span>,
+  styleUrls: [<span class="string">'./app.component.css'</span>]
+})
+<span class="keyword">export class</span> <span class="func">AppComponent</span> {
+  name = <span class="string">'Angular'</span>;
+  counter = <span class="attr">0</span>;
+
+  <span class="func">incrementCounter</span>() {
+    <span class="keyword">this</span>.counter++;
+  }
+}</code>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
